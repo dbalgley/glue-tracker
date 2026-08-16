@@ -1,0 +1,40 @@
+<div class="bgt-settings">
+    <p class="bgt-settings-intro">
+        Choose how long each side's glue cycle lasts. These settings apply to every named plate;
+        lifetime totals are never reset.
+    </p>
+
+    <div class="control-group">
+        <label class="control-label" for="bgt-setting-threshold">Prints per glue cycle</label>
+        <div class="controls">
+            <input id="bgt-setting-threshold" type="number" min="1" max="10000" step="1"
+                   data-bind="value: thresholdSetting, valueUpdate: 'input'">
+            <span class="help-block">Glue becomes due after this many print attempts on one side. Default: 30.</span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label" for="bgt-setting-warning">Warn this many prints early</label>
+        <div class="controls">
+            <input id="bgt-setting-warning" type="number" min="0" max="9999" step="1"
+                   data-bind="value: warningLeadSetting, valueUpdate: 'input'">
+            <span class="help-block">At the default of 5, a 30-print cycle starts warning at print 25.</span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox" for="bgt-setting-notifications">
+                <input id="bgt-setting-notifications" type="checkbox"
+                       data-bind="checked: notificationsSetting">
+                Show a notification after each warning or due print attempt
+            </label>
+            <span class="help-block">The reminder in the Glue Tracker tab remains available even when popup notifications are off.</span>
+        </div>
+    </div>
+
+    <div class="bgt-settings-note">
+        <strong>What counts?</strong>
+        Successful, failed, and cancelled print attempts all use glue. Only a successful print advances to the other side.
+    </div>
+</div>

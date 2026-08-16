@@ -1,0 +1,11 @@
+include CHANGELOG.md
+include CONTRIBUTING.md
+include LICENSE
+include README.md
+include pyproject.toml
+recursive-include octoprint_buildplategluetracker/templates *.jinja2
+recursive-include octoprint_buildplategluetracker/static *.css *.js
+recursive-include tests *.py
+global-exclude *.py[cod]
+global-exclude __pycache__
+

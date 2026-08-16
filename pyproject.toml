@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OctoPrint-BuildPlateGlueTracker"
+version = "0.1.0"
+description = "Track glue use and automatic side changes for named two-sided OctoPrint build plates."
+readme = "README.md"
+requires-python = ">=3.7"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Build Plate Glue Tracker contributors" },
+]
+keywords = ["octoprint", "3d-printing", "build-plate", "maintenance"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Plugins",
+  "Framework :: Flask",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.7",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: System :: Monitoring",
+]
+dependencies = [
+  "OctoPrint>=1.11.8,<2",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest>=7.4,<8",
+]
+
+[project.entry-points."octoprint.plugin"]
+buildplategluetracker = "octoprint_buildplategluetracker"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["octoprint_buildplategluetracker*"]
+
+[tool.setuptools.package-data]
+octoprint_buildplategluetracker = [
+  "templates/*.jinja2",
+  "static/css/*.css",
+  "static/js/*.js",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+

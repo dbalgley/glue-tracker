@@ -1,0 +1,229 @@
+<div class="bgt-root" data-bind="css: { 'is-loading': loading }">
+    <div class="bgt-sr-only" role="status" aria-live="polite" aria-atomic="true"
+         data-bind="text: announcement"></div>
+
+    <div class="bgt-page-header">
+        <div>
+            <p class="bgt-eyebrow">Build plate care</p>
+            <h2>Glue tracker</h2>
+            <p class="bgt-subtitle">Every terminal print attempt counts toward glue use; successful prints advance to the other side.</p>
+        </div>
+
+        <button type="button" class="bgt-icon-button" title="Refresh tracker"
+                data-bind="click: refresh, disable: loading" aria-label="Refresh glue tracker">
+            <span aria-hidden="true">&#8635;</span>
+        </button>
+    </div>
+
+    <div class="bgt-alert bgt-alert-error" role="alert" data-bind="visible: errorMessage">
+        <span aria-hidden="true">!</span>
+        <span data-bind="text: errorMessage"></span>
+        <button type="button" class="bgt-alert-close" data-bind="click: clearError" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <section class="bgt-plate-toolbar" aria-labelledby="bgt-plate-heading">
+        <div class="bgt-plate-picker">
+            <label id="bgt-plate-heading" for="bgt-plate-select">Active plate</label>
+            <select id="bgt-plate-select"
+                    data-bind="options: plates,
+                               optionsText: 'name',
+                               optionsValue: 'id',
+                               value: selectedPlateId,
+                               event: { change: selectPlate },
+                               disable: commandBusy() || inFlight() || !plates().length"
+                    aria-describedby="bgt-plate-help"></select>
+            <p id="bgt-plate-help" class="bgt-field-help">Print events are recorded against this plate.</p>
+        </div>
+
+        <div class="bgt-toolbar-actions" data-bind="visible: canManage">
+            <button type="button" class="bgt-button bgt-button-quiet"
+                    data-bind="click: showAddPlate, disable: commandBusy() || inFlight()">+ Add plate</button>
+            <button type="button" class="bgt-button bgt-button-quiet"
+                    data-bind="click: showRenamePlate, disable: commandBusy() || !selectedPlate()">Rename</button>
+            <button type="button" class="bgt-button bgt-button-danger-quiet"
+                    data-bind="click: archivePlate, disable: commandBusy() || inFlight() || !selectedPlate() || plates().length &lt; 2">Archive</button>
+        </div>
+    </section>
+
+    <form class="bgt-inline-form" data-bind="visible: addPlateVisible, submit: addPlate" novalidate>
+        <label for="bgt-new-plate-name">New plate name</label>
+        <div class="bgt-inline-form-row">
+            <input id="bgt-new-plate-name" type="text" maxlength="80" autocomplete="off"
+                   placeholder="e.g. Textured PEI"
+                   data-bind="textInput: newPlateName, disable: commandBusy, hasFocus: addPlateFocus">
+            <button type="submit" class="bgt-button bgt-button-primary"
+                    data-bind="disable: commandBusy() || !trimmedNewPlateName()">Add plate</button>
+            <button type="button" class="bgt-button bgt-button-quiet" data-bind="click: hidePlateForms">Cancel</button>
+        </div>
+    </form>
+
+    <form class="bgt-inline-form" data-bind="visible: renamePlateVisible, submit: renamePlate" novalidate>
+        <label for="bgt-rename-plate-name">Rename active plate</label>
+        <div class="bgt-inline-form-row">
+            <input id="bgt-rename-plate-name" type="text" maxlength="80" autocomplete="off"
+                   data-bind="textInput: renamePlateName, disable: commandBusy, hasFocus: renamePlateFocus">
+            <button type="submit" class="bgt-button bgt-button-primary"
+                    data-bind="disable: commandBusy() || !trimmedRenamePlateName()">Save name</button>
+            <button type="button" class="bgt-button bgt-button-quiet" data-bind="click: hidePlateForms">Cancel</button>
+        </div>
+    </form>
+
+    <section class="bgt-inflight" data-bind="visible: inFlight" aria-live="polite">
+        <div class="bgt-pulse" aria-hidden="true"></div>
+        <div class="bgt-inflight-copy">
+            <p class="bgt-eyebrow">Print in progress</p>
+            <h3 data-bind="text: inFlightTitle"></h3>
+            <p>
+                Tracking <strong data-bind="text: inFlightPlateName"></strong>,
+                <strong data-bind="text: inFlightSideLabel"></strong>.
+            </p>
+        </div>
+        <div class="bgt-inflight-correction" data-bind="visible: canManage">
+            <span>Wrong side?</span>
+            <button type="button" class="bgt-button bgt-button-inverse"
+                    data-bind="text: inFlightCorrectionLabel, click: correctInFlightSide, disable: commandBusy"></button>
+        </div>
+    </section>
+
+    <section class="bgt-reminder" data-bind="visible: reminder, css: reminderClass" role="alert">
+        <div class="bgt-reminder-icon" aria-hidden="true" data-bind="text: reminderIcon"></div>
+        <div class="bgt-reminder-copy">
+            <p class="bgt-eyebrow" data-bind="text: reminderKicker"></p>
+            <h3 data-bind="text: reminderTitle"></h3>
+            <p data-bind="text: reminderMessage"></p>
+        </div>
+        <div class="bgt-reminder-actions">
+            <button type="button" class="bgt-button bgt-button-primary"
+                    data-bind="visible: reminderCanApplyGlue, click: applyGlueFromReminder, disable: commandBusy() || inFlight()">Glue applied</button>
+            <button type="button" class="bgt-button bgt-button-quiet"
+                    data-bind="click: dismissReminder, disable: commandBusy">Dismiss</button>
+        </div>
+    </section>
+
+    <!-- ko if: selectedPlate -->
+    <section class="bgt-next-card" data-bind="attr: { 'data-side': nextSide }" aria-labelledby="bgt-next-heading">
+        <div class="bgt-next-copy">
+            <p class="bgt-eyebrow">Set up your next print</p>
+            <h3 id="bgt-next-heading">Use <span data-bind="text: nextSideLabel"></span></h3>
+            <p>
+                <span data-bind="text: selectedPlateName"></span>
+                <span class="bgt-separator" aria-hidden="true">&middot;</span>
+                <span data-bind="text: nextSideGuidance"></span>
+            </p>
+        </div>
+        <div class="bgt-side-token" aria-hidden="true">
+            <span>Side</span>
+            <strong data-bind="text: nextSide"></strong>
+        </div>
+        <div class="bgt-next-actions" data-bind="visible: canManage">
+            <span>Need to correct it?</span>
+            <button type="button" class="bgt-button bgt-button-inverse"
+                    data-bind="text: alternateNextSideLabel, click: setAlternateNextSide, disable: commandBusy() || inFlight()"></button>
+        </div>
+    </section>
+
+    <div class="bgt-side-grid" aria-label="Glue use by plate side">
+        <!-- ko foreach: ['A', 'B'] -->
+        <article class="bgt-side-card" data-bind="css: $parent.sideCardClass($data), attr: { 'data-side': $data }">
+            <header class="bgt-side-card-header">
+                <div>
+                    <p class="bgt-eyebrow">Glue cycle</p>
+                    <h3>Side <span data-bind="text: $data"></span></h3>
+                </div>
+                <span class="bgt-status-pill" data-bind="text: $parent.sideStatusLabel($data)"></span>
+            </header>
+
+            <div class="bgt-cycle-count">
+                <strong data-bind="text: $parent.sideCycleCount($data)"></strong>
+                <span>of <span data-bind="text: $parent.threshold"></span> prints</span>
+            </div>
+
+            <div class="bgt-progress" role="progressbar"
+                 data-bind="attr: {
+                     'aria-label': 'Side ' + $data + ' glue cycle',
+                     'aria-valuemin': 0,
+                     'aria-valuemax': 100,
+                     'aria-valuenow': $parent.sideProgress($data)
+                 }">
+                <span data-bind="style: { width: $parent.sideProgress($data) + '%' }"></span>
+            </div>
+
+            <div class="bgt-side-meta">
+                <span data-bind="text: $parent.sideRemainingLabel($data)"></span>
+                <span><strong data-bind="text: $parent.sideLifetimeCount($data)"></strong> lifetime</span>
+            </div>
+
+            <div class="bgt-side-actions" data-bind="visible: $parent.canManage">
+                <button type="button" class="bgt-button bgt-button-primary bgt-button-wide"
+                        data-bind="click: function () { $parent.applyGlue($data); }, disable: $parent.commandBusy() || $parent.inFlight()">Mark glue applied</button>
+
+                <div class="bgt-count-correction" aria-label="Correct glue cycle count">
+                    <button type="button" class="bgt-stepper"
+                            data-bind="click: function () { $parent.adjustCount($data, -1); }, disable: $parent.commandBusy() || $parent.inFlight() || $parent.sideCycleCount($data) &lt;= 0"
+                            title="Subtract one print" aria-label="Subtract one print">&minus;</button>
+                    <span>Correct count</span>
+                    <button type="button" class="bgt-stepper"
+                            data-bind="click: function () { $parent.adjustCount($data, 1); }, disable: $parent.commandBusy() || $parent.inFlight()"
+                            title="Add one print" aria-label="Add one print">+</button>
+                </div>
+
+                <button type="button" class="bgt-text-button"
+                        data-bind="visible: $parent.nextSide() !== $data,
+                                   click: function () { $parent.setNextSide($data); },
+                                   disable: $parent.commandBusy() || $parent.inFlight()">
+                    Use Side <span data-bind="text: $data"></span> next
+                </button>
+                <span class="bgt-next-chip" data-bind="visible: $parent.nextSide() === $data">Next side</span>
+            </div>
+        </article>
+        <!-- /ko -->
+    </div>
+
+    <section class="bgt-history" aria-labelledby="bgt-history-heading">
+        <div class="bgt-section-heading">
+            <div>
+                <p class="bgt-eyebrow">Recent activity</p>
+                <h3 id="bgt-history-heading">History</h3>
+            </div>
+            <button type="button" class="bgt-button bgt-button-quiet"
+                    data-bind="click: undoLastAttempt,
+                               disable: commandBusy() || !history().length,
+                               visible: canManage"
+                    title="Undo the most recent terminal print attempt">Undo last attempt</button>
+        </div>
+
+        <div class="bgt-history-empty" data-bind="visible: !history().length">
+            <span aria-hidden="true">&#8987;</span>
+            <p>Your print and maintenance activity will appear here.</p>
+        </div>
+
+        <div class="bgt-history-list" data-bind="foreach: visibleHistory, visible: history().length">
+            <div class="bgt-history-row">
+                <div class="bgt-history-marker" data-bind="css: $parent.historyMarkerClass($data)" aria-hidden="true"></div>
+                <div class="bgt-history-main">
+                    <strong data-bind="text: $parent.historySummary($data)"></strong>
+                    <span data-bind="text: $parent.historyContext($data)"></span>
+                </div>
+                <time data-bind="text: $parent.formatTimestamp($parent.historyTimestamp($data)), attr: { datetime: $parent.historyTimestamp($data) }"></time>
+            </div>
+        </div>
+
+        <button type="button" class="bgt-text-button bgt-show-history"
+                data-bind="visible: history().length > historyPageSize,
+                           text: showAllHistory() ? 'Show recent only' : 'Show all history',
+                           click: toggleHistory"></button>
+    </section>
+    <!-- /ko -->
+
+    <section class="bgt-empty-state" data-bind="visible: !loading() &amp;&amp; !selectedPlate()">
+        <div class="bgt-empty-plate" aria-hidden="true">A / B</div>
+        <h3>Add your first build plate</h3>
+        <p>Name the plate you keep in your printer. Both sides will get their own glue cycle.</p>
+        <button type="button" class="bgt-button bgt-button-primary" data-bind="click: showAddPlate, visible: canManage">Add a plate</button>
+    </section>
+
+    <div class="bgt-loading" data-bind="visible: loading() &amp;&amp; !hasLoaded()">
+        <span class="bgt-spinner" aria-hidden="true"></span>
+        <span>Loading plate tracker&hellip;</span>
+    </div>
+</div>
